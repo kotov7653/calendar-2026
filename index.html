@@ -13,10 +13,10 @@ const pages=["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQIBAQI
 const el=id=>document.getElementById(id),stage=el('stage'),sel=el('mo');
 names.forEach((v,i)=>sel.add(new Option(v,i)));
 function init(){
-const T=THREE, group=new T.Group(),a=.29,h=210*Math.cos(a),d=210*Math.sin(a), mat=(color,metalness=0)=>new T.MeshStandardMaterial({color,metalness,roughness:.48,side:T.DoubleSide}),blue=mat(0x20453f),paper=mat(0xfafafa),silver=mat(0xb2bcc8,.65),dark=mat(0x263548);
+const T=THREE, group=new T.Group(),a=.29,h=210*Math.cos(a),d=210*Math.sin(a), mat=(color,metalness=0)=>new T.MeshStandardMaterial({color,metalness,roughness:.48,side:T.DoubleSide}),blue=mat(0xfaf9f4),paper=mat(0xfafafa),silver=mat(0xf4f3ef,.12),dark=mat(0x263548);
 function mesh(g,m,x,y,z,rx=0,ry=0){const v=new T.Mesh(g,m);v.position.set(x,y,z);v.rotation.set(rx,ry,0);group.add(v);return v}
 function block(w,b,t,m,y,z,r=0){return mesh(new T.BoxGeometry(w,b,t),m,0,y,z,r)}
-block(302,2,d*2+4,blue,-h/2,0);block(302,210,2,blue,0,-d/2,a);block(302,210,2,blue,0,d/2,-a);
+block(302,2,d*2+4,blue,-h/2,0);
 const sheets=[],fronts=[],edges=mat(0xc9c5b9),blank=mat(0xfffdf7);
 for(let k=0;k<13;k++){
  const ink=new T.MeshBasicMaterial({color:0xffffff});
@@ -36,15 +36,20 @@ function stack(n,moving=-1){
 }
 let rearView=false;
 el('view').onclick=()=>{rearView=!rearView;group.rotation.set(.035,(rearView?Math.PI:0)-.44,0);el('view').textContent=rearView?'Спереди':'Сзади';draw()};
-// Непрерывная белая спираль, как на изготовленном календаре.
-let springPoints=[];
-const springTurns=18, springSamples=springTurns*18;
-for(let i=0;i<=springSamples;i++){
- const u=i/springSamples, angle=u*springTurns*Math.PI*2;
- springPoints.push(new T.Vector3(-297/2+u*297,h/2+1+4.4*Math.cos(angle),4.4*Math.sin(angle)));
+// Отдельные белые витки проволочной пружины, как на физическом экземпляре.
+const bindingWire=mat(0xf6f5f0,.12);
+for(let i=0;i<20;i++){
+ const x=-137.5+i*(275/19);
+ mesh(new T.TorusGeometry(5.3,.68,8,24),bindingWire,x,h/2+1,0,0,Math.PI/2);
 }
-const springCurve=new T.CatmullRomCurve3(springPoints);
-mesh(new T.TubeGeometry(springCurve,springSamples,0.65,7,false),new T.MeshStandardMaterial({color:0xf2f2f2,metalness:0.18,roughness:0.42}),0,0,0);
+// Небольшой изгиб панелей подставки повторяет гибкую складную основу.
+function curvedStandPanel(sign){
+ const g=new T.PlaneGeometry(302,210,1,18),p=g.attributes.position;
+ for(let j=0;j<=18;j++){const v=j/18;p.setZ(j,3.2*Math.sin(Math.PI*v));}
+ g.computeVertexNormals();
+ return mesh(g,blue,0,0,sign*d/2,sign*a,0);
+}
+curvedStandPanel(-1);curvedStandPanel(1);
 group.updateMatrixWorld(true)
 
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,1,3000),r=new T.WebGLRenderer({alpha:true,antialias:true});
