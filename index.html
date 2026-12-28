@@ -36,9 +36,15 @@ function stack(n,moving=-1){
 }
 let rearView=false;
 el('view').onclick=()=>{rearView=!rearView;group.rotation.set(.035,(rearView?Math.PI:0)-.44,0);el('view').textContent=rearView?'Спереди':'Сзади';draw()};
-for(let x of [-112.5,-37.5,37.5,112.5]){
-mesh(new T.TorusGeometry(12.5,1.1,10,48),silver,x,h/2+1,0,0,Math.PI/2);
+// Непрерывная белая спираль, как на изготовленном календаре.
+let springPoints=[];
+const springTurns=18, springSamples=springTurns*18;
+for(let i=0;i<=springSamples;i++){
+ const u=i/springSamples, angle=u*springTurns*Math.PI*2;
+ springPoints.push(new T.Vector3(-w/2+u*w,h/2+1+4.4*Math.cos(angle),4.4*Math.sin(angle)));
 }
+const springCurve=new T.CatmullRomCurve3(springPoints);
+mesh(new T.TubeGeometry(springCurve,springSamples,0.65,7,false),new T.MeshStandardMaterial({color:0xf2f2f2,metalness:0.18,roughness:0.42}),0,0,0);
 group.updateMatrixWorld(true)
 
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,1,3000),r=new T.WebGLRenderer({alpha:true,antialias:true});
