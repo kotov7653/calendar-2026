@@ -41,7 +41,7 @@ let springPoints=[];
 const springTurns=18, springSamples=springTurns*18;
 for(let i=0;i<=springSamples;i++){
  const u=i/springSamples, angle=u*springTurns*Math.PI*2;
- springPoints.push(new T.Vector3(-w/2+u*w,h/2+1+4.4*Math.cos(angle),4.4*Math.sin(angle)));
+ springPoints.push(new T.Vector3(-297/2+u*297,h/2+1+4.4*Math.cos(angle),4.4*Math.sin(angle)));
 }
 const springCurve=new T.CatmullRomCurve3(springPoints);
 mesh(new T.TubeGeometry(springCurve,springSamples,0.65,7,false),new T.MeshStandardMaterial({color:0xf2f2f2,metalness:0.18,roughness:0.42}),0,0,0);
