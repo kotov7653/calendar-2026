@@ -2,11 +2,11 @@
 <style>body{margin:0;background:radial-gradient(ellipse at 42% 42%,white,#e8dfd1);font:17px "Times New Roman",serif;color:#213B39;text-align:center}header,footer{display:flex;justify-content:center;align-items:center;gap:10px;height:12vh;flex-wrap:wrap}header{font-weight:bold;letter-spacing:2px}main{height:68vh;touch-action:none;cursor:grab}canvas{display:block}button,select{font:inherit;padding:10px;border:0;border-radius:8px;color:white;background:#213B39}select{background:white;color:#213B39}small{display:block;padding:0 12px}button{cursor:pointer}@media(max-width:520px){header,footer{font-size:14px;gap:4px}button,select{padding:8px 4px}}button:disabled{opacity:.42} @media(max-width:600px){header{height:10svh}main{height:60svh}footer{min-height:12svh;height:auto;padding:0 6px}small{font-size:13px}} </style>
 <header>МПГУ &nbsp; / &nbsp; КАЛЕНДАРЬ 2027</header><main id="stage"></main><footer><small>Цифровая модель с белой пружиной, листами и изогнутой опорой.</small><button id="prev">←</button><select id="mo"></select><button id="next">→</button><button id="play">▶ Показ</button><button id="view">Сзади</button><button id="reset">Сброс</button></footer><div id="count" style="margin-bottom:5px"></div><small>Проведите пальцем или потяните мышью, чтобы повернуть календарь. Стрелки перелистывают страницы.</small>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script><script>
-const pages=["assets/page-01.jpg","assets/page-02.jpg","assets/page-03.jpg","assets/page-04.jpg","assets/page-05.jpg","assets/page-06.jpg","assets/page-07.jpg","assets/page-08.jpg","assets/page-09.jpg","assets/page-10.jpg","assets/page-11.jpg","assets/page-12.jpg","assets/page-13.jpg"],names=["Обложка", "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+const pages=["assets/page-01.jpg","assets/page-02.jpg","assets/page-03.jpg","assets/page-04.jpg","assets/page-05.jpg","assets/page-06.jpg","assets/page-07.jpg","assets/page-08.jpg","assets/page-09.jpg","assets/page-10.jpg","assets/page-11.jpg","assets/page-12.jpg","assets/page-13.jpg"],names=["Белый лист", "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
 const el=id=>document.getElementById(id),stage=el('stage'),sel=el('mo');
 names.forEach((v,i)=>sel.add(new Option(v,i)));
 function init(){
-const T=THREE, group=new T.Group(),a=.29,h=210*Math.cos(a),d=210*Math.sin(a), mat=(color,metalness=0)=>new T.MeshStandardMaterial({color,metalness,roughness:.48,side:T.DoubleSide}),blue=mat(0xfaf9f4),paper=mat(0xfafafa),silver=mat(0xf4f3ef,.12),dark=mat(0x263548);
+const T=THREE, group=new T.Group(),a=.36,h=210*Math.cos(a),d=210*Math.sin(a), mat=(color,metalness=0)=>new T.MeshStandardMaterial({color,metalness,roughness:.48,side:T.DoubleSide}),blue=mat(0xfaf9f4),paper=mat(0xfafafa),silver=mat(0xf4f3ef,.12),dark=mat(0x263548);
 function mesh(g,m,x,y,z,rx=0,ry=0){const v=new T.Mesh(g,m);v.position.set(x,y,z);v.rotation.set(rx,ry,0);group.add(v);return v}
 function block(w,b,t,m,y,z,r=0){return mesh(new T.BoxGeometry(w,b,t),m,0,y,z,r)}
 const sheets=[],fronts=[],edges=mat(0xe5e2da),blank=new T.MeshBasicMaterial({color:0xfffefa});
@@ -27,7 +27,7 @@ function stack(n,moving=-1){
  el('count').textContent='Спереди - '+(13-n)+'   •   Сзади - '+n;
 }
 let rearView=false;
-el('view').onclick=()=>{rearView=!rearView;group.rotation.set(.035,(rearView?Math.PI:0)-.44,0);el('view').textContent=rearView?'Спереди':'Сзади';draw()};
+el('view').onclick=()=>{rearView=!rearView;group.rotation.set(0,(rearView?Math.PI:0)-.18,0);el('view').textContent=rearView?'Спереди':'Сзади';draw()};
 // Отдельные белые витки проволочной пружины, как на физическом экземпляре.
 const bindingWire=mat(0xf6f5f0,.12);
 for(let i=0;i<20;i++){
@@ -43,9 +43,20 @@ function bentFoot(){
  }
  g.computeVertexNormals();
  const foot=new T.Mesh(g,new T.MeshBasicMaterial({color:0xfffefa,side:T.DoubleSide}));
- foot.position.set(0,-104,-10);foot.rotation.x=Math.PI/2;group.add(foot);
+ foot.position.set(0,-104,0);foot.rotation.x=Math.PI/2;group.add(foot);
 }
 bentFoot();
+// Две белые боковые стенки образуют чёткий треугольный профиль календаря-домика.
+function triangularGusset(x){
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute([x,h/2,0,x,-h/2,d,x,-h/2,-d],3));
+ g.setIndex([0,1,2]);g.computeVertexNormals();
+ group.add(new T.Mesh(g,new T.MeshStandardMaterial({color:0xf4f3ee,roughness:.82,side:T.DoubleSide})));
+ const eg=new T.BufferGeometry().setFromPoints([new T.Vector3(x,h/2,0),new T.Vector3(x,-h/2,d),new T.Vector3(x,-h/2,-d)]);
+ group.add(new T.LineLoop(eg,new T.LineBasicMaterial({color:0xd9d8d2})));
+}
+triangularGusset(-146);triangularGusset(146);
+
 // Сзади видна аккуратная стопка белых листов; дополнительных стоек нет.
 group.updateMatrixWorld(true)
 
@@ -53,7 +64,7 @@ const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,1,3000),r=new T.We
 r.setPixelRatio(Math.min(2,devicePixelRatio));stage.append(r.domElement);scene.add(group,new T.HemisphereLight(0xffffff,0x8296ae,2));let light=new T.DirectionalLight(0xffffff,2.5);light.position.set(-80,340,220);scene.add(light);
 let lift=0,zoom=1, drag, textures={},draw=()=>r.render(scene,camera);
 function resize(){let w=stage.clientWidth,b=stage.clientHeight;camera.aspect=w/b;camera.position.set(0,84+106*lift,Math.max(465+440*lift,(580+105*lift)/camera.aspect)*zoom);camera.lookAt(0,100*lift,0);camera.updateProjectionMatrix();r.setSize(w,b);draw()}
-function reset(){rearView=false;el("view").textContent="Сзади";group.rotation.set(.035,-.37,0);zoom=1;resize()}
+function reset(){rearView=false;el("view").textContent="Сзади";group.rotation.set(0,-.18,0);zoom=1;resize()}
 stage.onpointerdown=e=>{drag=[e.clientX,e.clientY];stage.setPointerCapture(e.pointerId)};
 stage.onpointermove=e=>{if(!drag)return;group.rotation.y+=(e.clientX-drag[0])*.009;group.rotation.x=Math.min(1.25,Math.max(-1.25,group.rotation.x+(e.clientY-drag[1])*.007));drag=[e.clientX,e.clientY];draw()};
 stage.onpointercancel=stage.onpointerup=()=>drag=null;
