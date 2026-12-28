@@ -1,0 +1,129 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>МПГУ • Календарь 2027</title>
+<style>body{margin:0;background:radial-gradient(ellipse at 42% 42%,white,#e8dfd1);font:17px "Times New Roman",serif;color:#213B39;text-align:center}header,footer{display:flex;justify-content:center;align-items:center;gap:10px;height:12vh;flex-wrap:wrap}header{font-weight:bold;letter-spacing:2px}main{height:68vh;touch-action:none;cursor:grab}canvas{display:block}button,select{font:inherit;padding:10px;border:0;border-radius:8px;color:white;background:#213B39}select{background:white;color:#213B39}small{display:block;padding:0 12px}button{cursor:pointer}@media(max-width:520px){header,footer{font-size:14px;gap:4px}button,select{padding:8px 4px}}button:disabled{opacity:.42} @media(max-width:600px){header{height:10svh}main{height:60svh}footer{min-height:12svh;height:auto;padding:0 6px}small{font-size:13px}} </style>
+<header>МПГУ &nbsp; / &nbsp; КАЛЕНДАРЬ 2027</header><main id="stage"></main><footer><small>Цифровая модель календаря 2027 с белой пружиной и треугольной подставкой.</small><button id="prev">←</button><select id="mo"></select><button id="next">→</button><button id="play">▶ Показ</button><button id="view">Сзади</button><button id="reset">Сброс</button></footer><div id="count" style="margin-bottom:5px"></div><small>Проведите пальцем или потяните мышью, чтобы повернуть календарь. Стрелки перелистывают страницы.</small>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script><script>
+const pages=["assets/page-01.jpg","assets/page-02.jpg","assets/page-03.jpg","assets/page-04.jpg","assets/page-05.jpg","assets/page-06.jpg","assets/page-07.jpg","assets/page-08.jpg","assets/page-09.jpg","assets/page-10.jpg","assets/page-11.jpg","assets/page-12.jpg","assets/page-13.jpg"],names=["Обложка 2027", "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+const el=id=>document.getElementById(id),stage=el('stage'),sel=el('mo');
+names.forEach((v,i)=>sel.add(new Option(v,i)));
+function init(){
+const T=THREE, group=new T.Group(),a=.29,h=210*Math.cos(a),d=210*Math.sin(a), mat=(color,metalness=0)=>new T.MeshStandardMaterial({color,metalness,roughness:.48,side:T.DoubleSide}),blue=mat(0xfaf9f4),paper=mat(0xfafafa),silver=mat(0xf4f3ef,.12),dark=mat(0x263548);
+function mesh(g,m,x,y,z,rx=0,ry=0){const v=new T.Mesh(g,m);v.position.set(x,y,z);v.rotation.set(rx,ry,0);group.add(v);return v}
+function block(w,b,t,m,y,z,r=0){return mesh(new T.BoxGeometry(w,b,t),m,0,y,z,r)}
+const sheets=[],fronts=[],edges=mat(0xe5e2da),blank=new T.MeshBasicMaterial({color:0xfffefa});
+for(let k=0;k<13;k++){
+ const ink=new T.MeshBasicMaterial({color:0xffffff});
+ fronts.push(ink);
+ const sheet=mesh(new T.BoxGeometry(297,210,.39),[edges,edges,edges,edges,ink,blank],0,0,0);
+ sheets.push(sheet)
+}
+function offset(k,rear){return 1.36+1.05*(rear?k:12-k)}
+function stack(n,moving=-1){
+ sheets.forEach((v,k)=>{
+ const rear=k<n,sign=rear?-1:1,b=offset(k,rear);
+ v.visible=k!==moving;v.rotation.x=-sign*a;
+ v.position.set(0,.35+b*Math.sin(a),sign*(d/2+b*Math.cos(a)));
+ if(!rear&&k===n&&!fronts[k].map){fronts[k].map=texture(k);fronts[k].needsUpdate=true}
+ });
+ el('count').textContent='Спереди - '+(13-n)+'   •   Сзади - '+n;
+}
+let rearView=false;
+el('view').onclick=()=>{rearView=!rearView;group.rotation.set(0,(rearView?Math.PI:0)-.18,0);el('view').textContent=rearView?'Спереди':'Сзади';draw()};
+// Отдельные белые витки проволочной пружины, как на физическом экземпляре.
+const bindingWire=mat(0xf6f5f0,.12);
+for(let i=0;i<20;i++){
+ const x=-137.5+i*(275/19);
+ mesh(new T.TorusGeometry(5.3,.68,8,24),bindingWire,x,h/2+1,0,0,Math.PI/2);
+}
+// Белая слегка выгнутая опорная площадка под нижним краем календаря.
+function bentFoot(){
+ // Горизонтальная часть опоры соединяет нижние кромки календаря и задней панели.
+ const nx=24,ny=10,depth=1.5*d,g=new T.PlaneGeometry(297,depth,nx,ny),p=g.attributes.position;
+ for(let j=0;j<=ny;j++) for(let i=0;i<=nx;i++){
+  const u=i/nx,v=j/ny,index=j*(nx+1)+i;
+  p.setZ(index,4*Math.sin(Math.PI*u)*Math.sin(Math.PI*v));
+ }
+ g.computeVertexNormals();
+ const foot=new T.Mesh(g,new T.MeshBasicMaterial({color:0xfaf9f4,side:T.DoubleSide}));
+ foot.position.set(0,-h/2-1,-d/4);foot.rotation.x=Math.PI/2;group.add(foot);
+}
+bentFoot();
+// Широкая задняя панель соединяется с пружиной и вместе с календарными листами образует треугольную подставку.
+mesh(new T.BoxGeometry(297,210,1.2),new T.MeshBasicMaterial({color:0xfaf9f4,side:T.DoubleSide}),0,0,-d/2,a);
+// Белые боковины закрывают профиль треугольной опоры по краям календаря.
+function triangularGusset(x){
+ const points=[x,h/2,0,x,-h/2,d/2,x,-h/2,-d];
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(points,3));
+ g.setIndex([0,1,2]);g.computeVertexNormals();
+ group.add(new T.Mesh(g,new T.MeshBasicMaterial({color:0xfaf9f4,side:T.DoubleSide})));
+ const eg=new T.BufferGeometry().setFromPoints([new T.Vector3(x,h/2,0),new T.Vector3(x,-h/2,d/2),new T.Vector3(x,-h/2,-d)]);
+ group.add(new T.LineLoop(eg,new T.LineBasicMaterial({color:0xe1dfd8})));
+}
+triangularGusset(-146);triangularGusset(146);
+
+// Сзади видна аккуратная стопка белых листов; дополнительных стоек нет.
+group.updateMatrixWorld(true)
+
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,1,3000),r=new T.WebGLRenderer({alpha:true,antialias:true});
+r.setPixelRatio(Math.min(2,devicePixelRatio));stage.append(r.domElement);scene.add(group,new T.HemisphereLight(0xffffff,0x8296ae,2));let light=new T.DirectionalLight(0xffffff,2.5);light.position.set(-80,340,220);scene.add(light);
+let lift=0,zoom=1, drag, textures={},draw=()=>r.render(scene,camera);
+function resize(){let w=stage.clientWidth,b=stage.clientHeight;camera.aspect=w/b;camera.position.set(0,84+106*lift,Math.max(465+440*lift,(580+105*lift)/camera.aspect)*zoom);camera.lookAt(0,100*lift,0);camera.updateProjectionMatrix();r.setSize(w,b);draw()}
+function reset(){rearView=false;el("view").textContent="Сзади";group.rotation.set(0,-.18,0);zoom=1;resize()}
+stage.onpointerdown=e=>{drag=[e.clientX,e.clientY];stage.setPointerCapture(e.pointerId)};
+stage.onpointermove=e=>{if(!drag)return;group.rotation.y+=(e.clientX-drag[0])*.009;group.rotation.x=Math.min(1.25,Math.max(-1.25,group.rotation.x+(e.clientY-drag[1])*.007));drag=[e.clientX,e.clientY];draw()};
+stage.onpointercancel=stage.onpointerup=()=>drag=null;
+stage.onwheel=e=>{e.preventDefault();zoom=Math.max(.56,Math.min(1.8,zoom+e.deltaY*.001));resize()};
+el('reset').onclick=reset;window.onresize=resize;reset();
+
+const N=64,geo=new T.PlaneGeometry(297,210,1,N),pos=geo.attributes.position;
+const face=new T.MeshStandardMaterial({roughness:.9,side:T.FrontSide}), reverse=new T.MeshBasicMaterial({color:0xfffefa,side:T.BackSide});
+
+const leaf=mesh(geo,face,0,0,0),back=mesh(geo,reverse,0,0,0);
+leaf.visible=back.visible=false;
+function texture(i){
+ if(!textures[i]){
+ const t=new T.TextureLoader().load(pages[i],draw);
+ t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;textures[i]=t}
+ return textures[i]
+}
+
+function bend(u,k){
+ const wave=Math.sin(Math.PI*u),angle=a+(2*Math.PI-2*a)*u;
+ for(let side=0;side<2;side++){
+ let b0=offset(k,false)*(1-u)+offset(k,true)*u;let y=h/2+.35+b0*Math.sin(a)+8*wave*wave,z=b0*Math.cos(a)*Math.cos(Math.PI*u);
+ for(let j=0;j<=N;j++){
+ if(j){let b=angle+(.5-(j-.5)/N)*wave*(.51+.08*side);
+ y-=210/N*Math.cos(b);z+=210/N*Math.sin(b)}
+ pos.setXYZ(2*j+side,side?148.5:-148.5,y,z)
+ }}
+ pos.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere()
+}
+let current=0,wanted=0,busy=false;
+
+stack(0);draw();
+function turn(){
+ if(busy||wanted===current)return;
+ busy=true;
+ const forward=wanted>current,k=forward?current:current-1,dest=current+(forward?1:-1);
+ const start=performance.now(),duration=Math.abs(wanted-current)>1?350:1250;
+ face.map=texture(k);face.needsUpdate=true;
+ stack(forward?dest:current,k);
+ leaf.visible=back.visible=true;
+ function tick(now){
+ const t=Math.max(0,Math.min(1,(now-start)/duration)),v=t*t*(3-2*t);
+ lift=Math.pow(Math.sin(Math.PI*t),1.25);
+ bend(forward?v:1-v,k);
+ if(t>=1){current=dest;stack(current);leaf.visible=back.visible=false;busy=false;lift=0}
+ resize();
+ if(busy)requestAnimationFrame(tick);else turn()
+ }
+ tick(start)
+}
+return i=>{wanted=i;turn()}
+}
+let show;try{show=init()}catch(e){stage.innerHTML='<img id="flat" style="width:95%;height:100%;object-fit:contain">';show=i=>{const f=el('flat'),old=f.cloneNode();f.src=pages[i];if(!old.src)return;stage.style.position='relative';old.style.cssText+=';position:absolute;left:2.5%;top:0;transform-origin:top';stage.append(old);old.animate([{transform:'perspective(950px) rotateX(0)'},{transform:'perspective(950px) rotateX(92deg)'}],{duration:760,easing:'ease-in-out'}).onfinish=()=>old.remove()};document.querySelector('small').textContent='Для вращения нужен браузер с WebGL. Доступен просмотр страниц.';el('view').hidden=el('reset').hidden=true}
+function go(n){sel.selectedIndex=Math.min(12,Math.max(0,n));el('prev').disabled=sel.selectedIndex===0;el('next').disabled=sel.selectedIndex===12;show(sel.selectedIndex)}
+sel.onchange=()=>go(sel.selectedIndex);el('prev').onclick=()=>go(sel.selectedIndex-1);el('next').onclick=()=>go(sel.selectedIndex+1);onkeydown=e=>{if(e.key=='ArrowLeft'||e.key=='ArrowRight'){e.preventDefault();go(sel.selectedIndex+(e.key=='ArrowLeft'?-1:1))}};go(0)
+let timer;
+el('play').onclick=()=>{if(timer){clearInterval(timer);timer=null;el('play').textContent='▶ Показ'}else{if(sel.selectedIndex===12)go(0);else go(sel.selectedIndex+1);timer=setInterval(()=>{if(sel.selectedIndex===12)el('play').onclick();else go(sel.selectedIndex+1)},4700);el('play').textContent='Ⅱ Пауза'}}
+</script></html>
